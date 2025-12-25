@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gourmet Bistro - Menu & Orders</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Lato', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#1A1A1A',
+                            gold: '#C5A059',
+                            gray: '#F4F4F4',
+                            green: '#2E7D32',
+                            red: '#C62828'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #F9FAFB;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- INLINE ICONS ---
+        const Icon = ({ children, className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+        );
+        const Utensils = (props) => <Icon {...props}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></Icon>;
+        const ShoppingBag = (props) => <Icon {...props}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></Icon>;
+        const ChevronLeft = (props) => <Icon {...props}><path d="m15 18-6-6 6-6"/></Icon>;
+        const Plus = (props) => <Icon {...props}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>;
+        const Minus = (props) => <Icon {...props}><path d="M5 12h14"/></Icon>;
+        const CheckCircle = (props) => <Icon {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></Icon>;
+        const Clock = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
+        const LayoutDashboard = (props) => <Icon {...props}><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></Icon>;
+        const X = (props) => <Icon {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+        const Trash2 = (props) => <Icon {...props}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>;
+        const ChefHat = (props) => <Icon {...props}><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></Icon>;
+
+
+        // --- DATA: MENU JSON ---
+        const MENU_DATA = {
+            categories: [
+                { id: 'starters', name: 'Starters' },
+                { id: 'mains', name: 'Mains' },
+                { id: 'burgers', name: 'Burgers' },
+                { id: 'desserts', name: 'Desserts' },
+                { id: 'drinks', name: 'Drinks' },
+            ],
+            items: [
+                {
+                    id: 1,
+                    categoryId: 'starters',
+                    name: "Truffle Arancini",
+                    description: "Crispy risotto balls infused with black truffle oil, served with garlic aioli.",
+                    price: 12.00,
+                    image: "https://images.unsplash.com/photo-1541529086526-db283c563270?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 2,
+                    categoryId: 'starters',
+                    name: "Bruschetta Pomodoro",
+                    description: "Toasted sourdough topped with vine tomatoes, fresh basil, and balsamic glaze.",
+                    price: 9.50,
+                    image: "https://images.unsplash.com/photo-1572695157363-bc31c5d4e451?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 3,
+                    categoryId: 'mains',
+                    name: "Pan-Seared Salmon",
+                    description: "Atlantic salmon fillet with asparagus and lemon butter sauce.",
+                    price: 24.00,
+                    image: "https://images.unsplash.com/photo-1467003909585-2f8a7270028d?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 4,
+                    categoryId: 'mains',
+                    name: "Ribeye Steak (10oz)",
+                    description: "Grass-fed beef cooked to perfection, served with truffle fries.",
+                    price: 32.00,
+                    image: "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 5,
+                    categoryId: 'burgers',
+                    name: "The Classic Smash",
+                    description: "Double beef patty, american cheese, pickles, house sauce.",
+                    price: 16.00,
+                    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 6,
+                    categoryId: 'desserts',
+                    name: "Molten Lava Cake",
+                    description: "Warm chocolate cake with a liquid center, served with vanilla bean ice cream.",
+                    price: 11.00,
+                    image: "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=400&q=80"
+                },
+                {
+                    id: 7,
+                    categoryId: 'drinks',
+                    name: "Signature Mojito",
+                    description: "Fresh mint, lime, white rum, soda water.",
+                    price: 10.00,
+                    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80"
+                }
+            ]
+        };
+
+        // --- COMPONENTS ---
+
+        // 1. Customer View: Menu List
+        const MenuList = ({ activeCategory, addToCart, cart }) => {
+            const filteredItems = MENU_DATA.items.filter(item => item.categoryId === activeCategory);
+
+            return (
+                <div className="pb-24">
+                    {filteredItems.map(item => {
+                        const inCart = cart.find(c => c.id === item.id);
+                        return (
+                            <div key={item.id} className="flex bg-white p-4 mb-4 rounded-xl shadow-sm border border-gray-100">
+                                <div className="flex-1 pr-4">
+                                    <h3 className="font-serif text-lg font-bold text-gray-800">{item.name}</h3>
+                                    <p className="text-gray-500 text-sm mt-1 line-clamp-2">{item.description}</p>
+                                    <div className="flex items-center justify-between mt-4">
+                                        <span className="font-bold text-brand-gold">${item.price.toFixed(2)}</span>
+                                        
+                                        {inCart ? (
+                                            <div className="flex items-center bg-gray-100 rounded-lg px-2 py-1">
+                                                <button onClick={() => addToCart(item, -1)} className="p-1"><Minus size={16}/></button>
+                                                <span className="mx-3 font-bold text-sm">{inCart.qty}</span>
+                                                <button onClick={() => addToCart(item, 1)} className="p-1"><Plus size={16}/></button>
+                                            </div>
+                                        ) : (
+                                            <button 
+                                                onClick={() => addToCart(item, 1)}
+                                                className="bg-brand-dark text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md active:scale-95 transition-transform"
+                                            >
+                                                Add
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="w-28 h-28 flex-shrink-0">
+                                    <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded-lg shadow-sm" />
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        };
+
+        // 2. Customer View: Cart Modal
+        const CartModal = ({ cart, isOpen, onClose, updateQty, placeOrder }) => {
+            if (!isOpen) return null;
+
+            const total = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const [tableNum, setTableNum] = useState("4"); // Defaulting for demo
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center pointer-events-none">
+                    <div className="absolute inset-0 bg-black/50 pointer-events-auto transition-opacity" onClick={onClose}></div>
+                    <div className="bg-white w-full sm:max-w-md h-[85vh] sm:h-[800px] rounded-t-3xl sm:rounded-2xl flex flex-col pointer-events-auto transform transition-transform duration-300 ease-out shadow-2xl">
+                        
+                        {/* Header */}
+                        <div className="p-6 border-b flex justify-between items-center">
+                            <h2 className="font-serif text-2xl font-bold">Your Order</h2>
+                            <button onClick={onClose} className="p-2 bg-gray-100 rounded-full hover:bg-gray-200"><X size={20}/></button>
+                        </div>
+
+                        {/* Items */}
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            {cart.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center h-full text-gray-400">
+                                    <ShoppingBag size={48} className="mb-4 opacity-50"/>
+                                    <p>Your cart is empty.</p>
+                                </div>
+                            ) : (
+                                cart.map(item => (
+                                    <div key={item.id} className="flex items-center justify-between">
+                                        <div className="flex items-center space-x-4">
+                                            <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100">
+                                                <img src={item.image} className="w-full h-full object-cover" />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-bold text-gray-800">{item.name}</h4>
+                                                <p className="text-brand-gold text-sm font-bold">${(item.price * item.qty).toFixed(2)}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center bg-gray-50 border rounded-lg">
+                                            <button onClick={() => updateQty(item, -1)} className="p-2 text-gray-600 hover:text-red-500">
+                                                {item.qty === 1 ? <Trash2 size={16}/> : <Minus size={16}/>}
+                                            </button>
+                                            <span className="w-8 text-center font-bold text-sm">{item.qty}</span>
+                                            <button onClick={() => updateQty(item, 1)} className="p-2 text-gray-600">
+                                                <Plus size={16}/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        {/* Footer */}
+                        {cart.length > 0 && (
+                            <div className="p-6 bg-gray-50 border-t space-y-4">
+                                <div className="flex justify-between text-gray-600 text-sm">
+                                    <span>Subtotal</span>
+                                    <span>${total.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between font-bold text-xl text-gray-900">
+                                    <span>Total</span>
+                                    <span>${total.toFixed(2)}</span>
+                                </div>
+                                
+                                <div className="flex items-center space-x-2 bg-white p-2 rounded-lg border">
+                                    <span className="text-sm font-medium pl-2">Table No:</span>
+                                    <input 
+                                        type="number" 
+                                        value={tableNum} 
+                                        onChange={(e) => setTableNum(e.target.value)}
+                                        className="flex-1 outline-none font-bold text-brand-dark"
+                                    />
+                                </div>
+
+                                <button 
+                                    onClick={() => placeOrder(tableNum)}
+                                    className="w-full bg-brand-gold text-white font-bold py-4 rounded-xl shadow-lg hover:bg-[#b08d4b] transition-colors flex justify-center items-center space-x-2"
+                                >
+                                    <span>Place Order</span>
+                                    <ChevronLeft size={20} className="rotate-180"/>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Admin View: Dashboard
+        const Dashboard = ({ orders, updateOrderStatus }) => {
+            const stats = useMemo(() => {
+                const today = orders.filter(o => o.status !== 'cancelled');
+                const revenue = today.reduce((acc, order) => acc + order.total, 0);
+                return { count: today.length, revenue };
+            }, [orders]);
+
+            return (
+                <div className="min-h-screen bg-gray-100 p-4 md:p-8">
+                    {/* Header */}
+                    <div className="max-w-6xl mx-auto mb-8 flex justify-between items-center">
+                        <div>
+                            <h1 className="text-3xl font-serif font-bold text-gray-900">Kitchen Dashboard</h1>
+                            <p className="text-gray-500">Live order management</p>
+                        </div>
+                        <div className="flex space-x-4">
+                            <div className="bg-white px-6 py-3 rounded-xl shadow-sm">
+                                <p className="text-xs text-gray-500 uppercase font-bold">Today's Orders</p>
+                                <p className="text-2xl font-bold text-brand-dark">{stats.count}</p>
+                            </div>
+                            <div className="bg-white px-6 py-3 rounded-xl shadow-sm">
+                                <p className="text-xs text-gray-500 uppercase font-bold">Revenue</p>
+                                <p className="text-2xl font-bold text-brand-green">${stats.revenue.toFixed(2)}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Kanban Board */}
+                    <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        {/* Column 1: New / Cooking */}
+                        <div className="space-y-4">
+                            <div className="flex items-center space-x-2 mb-2">
+                                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                <h2 className="font-bold text-gray-700">In Kitchen</h2>
+                            </div>
+                            {orders.filter(o => o.status === 'pending' || o.status === 'cooking').map(order => (
+                                <div key={order.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-500">
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span className="text-xs font-bold bg-gray-100 px-2 py-1 rounded text-gray-600">Table {order.table}</span>
+                                            <span className="text-xs text-gray-400 ml-2">{new Date(order.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                                        </div>
+                                        <span className="font-bold text-lg">#{order.id.slice(-4)}</span>
+                                    </div>
+                                    <div className="space-y-1 mb-4">
+                                        {order.items.map(item => (
+                                            <div key={item.id} className="flex justify-between text-sm">
+                                                <span className="text-gray-800"><span className="font-bold">{item.qty}x</span> {item.name}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button 
+                                            onClick={() => updateOrderStatus(order.id, 'ready')}
+                                            className="flex-1 bg-brand-dark text-white text-sm font-bold py-2 rounded-lg hover:bg-black transition-colors"
+                                        >
+                                            Mark Ready
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Column 2: Ready to Serve */}
+                        <div className="space-y-4">
+                            <div className="flex items-center space-x-2 mb-2">
+                                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                                <h2 className="font-bold text-gray-700">Ready to Serve</h2>
+                            </div>
+                            {orders.filter(o => o.status === 'ready').map(order => (
+                                <div key={order.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span className="text-xs font-bold bg-green-100 text-green-800 px-2 py-1 rounded">Table {order.table}</span>
+                                        </div>
+                                        <ChefHat size={20} className="text-green-600"/>
+                                    </div>
+                                    <div className="space-y-1 mb-4 opacity-75">
+                                        {order.items.map(item => (
+                                            <div key={item.id} className="text-sm text-gray-600">
+                                                {item.qty}x {item.name}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button 
+                                        onClick={() => updateOrderStatus(order.id, 'completed')}
+                                        className="w-full bg-green-600 text-white text-sm font-bold py-2 rounded-lg hover:bg-green-700 transition-colors"
+                                    >
+                                        Served
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Column 3: History (Last 5) */}
+                        <div className="space-y-4">
+                            <div className="flex items-center space-x-2 mb-2">
+                                <div className="w-3 h-3 rounded-full bg-gray-300"></div>
+                                <h2 className="font-bold text-gray-700">Recent History</h2>
+                            </div>
+                            {orders.filter(o => o.status === 'completed').slice(0, 5).map(order => (
+                                <div key={order.id} className="bg-gray-50 p-4 rounded-xl border border-gray-100 opacity-75">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-sm font-bold text-gray-600">Table {order.table}</span>
+                                        <span className="text-xs bg-gray-200 px-2 py-1 rounded-full text-gray-600">Completed</span>
+                                    </div>
+                                    <p className="text-xs text-gray-400 mt-2">Total: ${order.total.toFixed(2)}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+
+        // --- MAIN APP ---
+        const App = () => {
+            const [mode, setMode] = useState('customer'); // 'customer' | 'dashboard'
+            
+            // Customer State
+            const [cart, setCart] = useState([]);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+            const [activeCategory, setActiveCategory] = useState('starters');
+            const [orderPlaced, setOrderPlaced] = useState(false);
+
+            // Shared State (Simulating Backend)
+            const [orders, setOrders] = useState([]);
+
+            // Cart Logic
+            const addToCart = (item, change) => {
+                setCart(prev => {
+                    const existing = prev.find(i => i.id === item.id);
+                    if (existing) {
+                        const newQty = existing.qty + change;
+                        if (newQty <= 0) return prev.filter(i => i.id !== item.id);
+                        return prev.map(i => i.id === item.id ? { ...i, qty: newQty } : i);
+                    }
+                    if (change > 0) return [...prev, { ...item, qty: 1 }];
+                    return prev;
+                });
+            };
+
+            const placeOrder = (tableNum) => {
+                const newOrder = {
+                    id: crypto.randomUUID(),
+                    table: tableNum,
+                    items: cart,
+                    total: cart.reduce((acc, i) => acc + (i.price * i.qty), 0),
+                    status: 'pending', // pending -> cooking -> ready -> completed
+                    timestamp: Date.now()
+                };
+                setOrders(prev => [newOrder, ...prev]);
+                setCart([]);
+                setIsCartOpen(false);
+                setOrderPlaced(true);
+                // Simulate notification
+                setTimeout(() => setOrderPlaced(false), 3000);
+            };
+
+            const updateOrderStatus = (orderId, status) => {
+                setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+            };
+
+            // View Switching (For Demo)
+            if (mode === 'dashboard') {
+                return (
+                    <div>
+                        <button 
+                            onClick={() => setMode('customer')} 
+                            className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded-full opacity-50 hover:opacity-100"
+                        >
+                            Switch to Customer View
+                        </button>
+                        <Dashboard orders={orders} updateOrderStatus={updateOrderStatus} />
+                    </div>
+                );
+            }
+
+            // Customer View Render
+            const cartCount = cart.reduce((acc, item) => acc + item.qty, 0);
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen bg-gray-50 shadow-2xl relative overflow-hidden">
+                    {/* Demo Switcher */}
+                    <button 
+                        onClick={() => setMode('dashboard')} 
+                        className="fixed bottom-4 left-4 z-50 bg-black text-white text-xs px-3 py-1 rounded-full opacity-50 hover:opacity-100"
+                    >
+                        Switch to Owner Dashboard
+                    </button>
+
+                    {/* Order Success Overlay */}
+                    {orderPlaced && (
+                        <div className="absolute inset-0 z-[60] bg-brand-green flex flex-col items-center justify-center text-white animate-in fade-in duration-300">
+                            <CheckCircle size={64} className="mb-4 animate-bounce"/>
+                            <h2 className="text-3xl font-serif font-bold">Order Sent!</h2>
+                            <p className="mt-2 text-green-100">The kitchen has started cooking.</p>
+                        </div>
+                    )}
+
+                    {/* Navbar */}
+                    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm flex justify-between items-center">
+                        <div className="flex items-center space-x-2">
+                            <div className="w-8 h-8 bg-brand-gold rounded-full flex items-center justify-center text-white">
+                                <Utensils size={16} />
+                            </div>
+                            <span className="font-serif font-bold text-lg text-brand-dark tracking-wide">Gourmet Bistro</span>
+                        </div>
+                        <button 
+                            onClick={() => setIsCartOpen(true)}
+                            className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
+                        >
+                            <ShoppingBag className="text-gray-800" size={24} />
+                            {cartCount > 0 && (
+                                <span className="absolute top-0 right-0 bg-brand-red text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                                    {cartCount}
+                                </span>
+                            )}
+                        </button>
+                    </header>
+
+                    {/* Hero Banner */}
+                    <div className="relative h-48 bg-gray-900">
+                        <img 
+                            src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=800&q=80" 
+                            className="w-full h-full object-cover opacity-60" 
+                            alt="Restaurant Ambience"
+                        />
+                        <div className="absolute inset-0 flex flex-col justify-end p-6 bg-gradient-to-t from-black/80 to-transparent">
+                            <h1 className="text-white font-serif text-3xl font-bold">Experience Taste</h1>
+                            <p className="text-gray-300 text-sm mt-1">Scan, Order, Enjoy.</p>
+                        </div>
+                    </div>
+
+                    {/* Category Filter */}
+                    <div className="sticky top-[64px] z-20 bg-gray-50 py-4 pl-4 overflow-x-auto hide-scrollbar border-b border-gray-200">
+                        <div className="flex space-x-3 pr-4">
+                            {MENU_DATA.categories.map(cat => (
+                                <button
+                                    key={cat.id}
+                                    onClick={() => setActiveCategory(cat.id)}
+                                    className={`
+                                        px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300
+                                        ${activeCategory === cat.id 
+                                            ? 'bg-brand-dark text-white shadow-lg scale-105' 
+                                            : 'bg-white text-gray-500 border border-gray-200'}
+                                    `}
+                                >
+                                    {cat.name}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Menu Items */}
+                    <main className="p-4">
+                        <MenuList 
+                            activeCategory={activeCategory} 
+                            addToCart={addToCart} 
+                            cart={cart}
+                        />
+                    </main>
+
+                    {/* Floating Checkout Button (if items in cart) */}
+                    {cartCount > 0 && !isCartOpen && (
+                        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-sm z-40">
+                            <button 
+                                onClick={() => setIsCartOpen(true)}
+                                className="w-full bg-brand-dark text-white py-4 rounded-xl shadow-2xl flex justify-between items-center px-6 animate-in slide-in-from-bottom-4"
+                            >
+                                <div className="flex items-center space-x-3">
+                                    <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
+                                        {cartCount}
+                                    </div>
+                                    <span className="font-bold">View Order</span>
+                                </div>
+                                <span className="font-bold text-lg">
+                                    ${cart.reduce((acc, i) => acc + (i.price * i.qty), 0).toFixed(2)}
+                                </span>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Cart Modal */}
+                    <CartModal 
+                        isOpen={isCartOpen} 
+                        onClose={() => setIsCartOpen(false)}
+                        cart={cart}
+                        updateQty={addToCart}
+                        placeOrder={placeOrder}
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
